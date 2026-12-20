@@ -201,6 +201,12 @@ main{max-width:760px;margin:0 auto;background:var(--card);min-height:calc(100vh 
 var API='https://script.google.com/macros/s/AKfycbxuKsVBi16-qifAAJjj8--8W7Iw43OOCRmTNMnUp7GKbGAwPqRjXI09luMeq-MsZHA/exec';
 var APP_LINK='https://script.google.com/macros/s/AKfycbxuKsVBi16-qifAAJjj8--8W7Iw43OOCRmTNMnUp7GKbGAwPqRjXI09luMeq-MsZHA/exec';
 var DB_NAME='mahad-offline', ENC_V=1, ITER=600000;
+/* مسار الحفظ: 'app' = setDoc/addStudent عبر البوابة (الحالي، رايح للتطبيق والشيت).
+   'pg' = appSaveDoc/appCreateStudent بعد ما البوابة تكشفهم — نفس مسار POST+opId.
+   بيتغيّر بسطر واحد هنا، أو للتجربة بـ?save=pg */
+var SAVE_MODE = (function(){
+  try { return new URLSearchParams(location.search).get('save')==='pg' ? 'pg' : 'app'; } catch(e){ return 'app'; }
+})();
 var $=function(s){return document.querySelector(s)};
 
 var S={
@@ -418,6 +424,23 @@ function loadFile(code){
     S.files[code]=f||{}; return S.files[code];
   }).catch(function(){ S.files[code]={err:true}; return S.files[code]; });
 }
+
+/* ---------- مسار الحفظ ---------- */
+function saveDocCall(code,docCode,received){
+  if(SAVE_MODE==='pg'){
+    var wid='doc-'+code+'-'+docCode+'-'+Date.now();
+    return write('appSaveDoc',[wid,code,docCode,received?'مستلم':'ناقص',null]);
+  }
+  return write('setDoc',[S.cohort,code,docCode,received]);
+}
+function saveCreateCall(d){
+  if(SAVE_MODE==='pg'){
+    var wid='create-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+    return write('appCreateStudent',[wid,d]);
+  }
+  return write('addStudent',[S.cohort,d]);
+}
+function whereSaved(){ return SAVE_MODE==='pg' ? 'الداتابيز' : 'التطبيق (الشيت)'; }
 
 /* ---------- الحسابات ---------- */
 function docState(code,docName){
@@ -701,7 +724,7 @@ function panelHtml(r){
   else (f.payments||[]).slice(-3).reverse().forEach(function(p){
     h+='<div class="payrow"><span>'+esc(p.itemName||p.item||p.name||'سداد')+'</span><span class="mono">'+esc(p.amount||'')+'</span></div>';
   });
-  h+='<p class="foot" style="margin:10px 0 0">الحفظ من الشاشة دي بيروح للتطبيق (والشيت) — الكتابة على الداتابيز لسه مش متوصّلة.</p>'+
+  h+='<p class="foot" style="margin:10px 0 0">الحفظ من الشاشة دي بيروح لـ'+whereSaved()+(SAVE_MODE==='pg'?'':' — الكتابة على الداتابيز لسه مش متوصّلة')+'.</p>'+
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'+
     '<a class="linkbtn" href="'+APP_LINK+'#/student/'+encodeURIComponent(S.cohort)+'/'+encodeURIComponent(code)+'" target="_blank" rel="noopener">الملف الكامل في التطبيق ←</a>'+
     '<span class="muted" style="font-size:var(--fs-1)">'+esc(r.phone?'تليفون '+r.phone:'')+'</span>'+
@@ -854,10 +877,10 @@ function toggleDoc(code,docCode,next){
   S.local[k]={received:next,saved:false};
   S.saves[k]={state:'pending'};
   render();
-  write('setDoc',[S.cohort,code,docCode,next]).then(function(){
+  saveDocCall(code,docCode,next).then(function(){
     S.saves[k]={state:'ok'};
     S.local[k]={received:next,saved:true};
-    toast(next?'اتسجل في التطبيق (الشيت) — اتأكد':'اتشال من التطبيق (الشيت) — اتأكد');
+    toast((next?'اتسجل في ':'اتشال من ')+whereSaved()+' — اتأكد');
     render();
   }).catch(function(e){
     S.saves[k]={state:'failed',msg:e.message||'ما اتحفظش'};
@@ -870,7 +893,7 @@ function retryFailed(){
     var parts=k.split('|'), code=parts[0], docCode=parts[1];
     var want=S.local[k]?!!S.local[k].received:true;
     S.saves[k]={state:'pending'}; render();
-    write('setDoc',[S.cohort,code,docCode,want]).then(function(){
+    saveDocCall(code,docCode,want).then(function(){
       S.saves[k]={state:'ok'}; S.local[k]={received:want,saved:true}; render();
     }).catch(function(e){ S.saves[k]={state:'failed',msg:e.message}; render(); });
   });
@@ -881,10 +904,10 @@ function saveNew(){
     gov:String(S.add.gov||'').trim(),group:String(S.add.group||'').trim(),
     type:String(S.add.type||'').trim(),notes:String(S.add.notes||'').trim()};
   S.busy='add'; S.addErr=''; render();
-  write('addStudent',[S.cohort,d]).then(function(){
+  saveCreateCall(d).then(function(){
     S.busy=''; S.adding=false;
     S.add={name:'',nid:'',phone:'',gov:'',group:'',type:'عادي',notes:''};
-    toast('الطالب اتضاف في التطبيق (الشيت)');
+    toast('الطالب اتضاف في '+whereSaved());
     return loadAll();
   }).then(function(){render()}).catch(function(e){
     S.busy=''; S.addErr=e.message||'ما اتحفظش'; render();
