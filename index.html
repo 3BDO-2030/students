@@ -210,7 +210,7 @@ var S={
   q:'', filter:'all', open:null, keep:0, adding:false,
   add:{name:'',nid:'',phone:'',gov:'',group:'',type:'عادي',notes:''}, addErr:'', addFieldErr:{},
   saves:{}, local:{}, files:{}, busy:'', loadErr:'', netFail:false, lastSync:0,
-  pendingReq:null, otpState:'', otpCode:'', showLogin:false
+  pendingReq:null, otpState:'', otpCode:'', showLogin:false, gateUser:'', gatePass:''
 };
 
 /* ---------- أدوات ---------- */
@@ -511,9 +511,10 @@ function gateHtml(){
       '<h2>افتح الجلسة اللي على الجهاز</h2>'+
       '<p>الجلسة محفوظة على الجهاز من التطبيق نفسه. الصفحة دي بتستخدمها زي ما هي — مش بتعمل جلسة جديدة، ومش بتخزّن حاجة.</p>'+
       (S.gateErr?'<div class="err">'+esc(S.gateErr)+'</div>':'')+
-      '<label class="fld"><span>اسم الدخول</span><input value="'+esc(S.user||'')+'" readonly></label>'+
-      '<label class="fld"><span>كلمة السر</span><input id="gp" type="password" autocomplete="current-password"></label>'+
+      '<label class="fld"><span>اسم الدخول</span><input id="gu" value="'+esc(S.gateUser||S.user||'')+'" autocomplete="username"></label>'+
+      '<label class="fld"><span>كلمة السر</span><input id="gp" type="password" value="'+esc(S.gatePass||'')+'" autocomplete="current-password"></label>'+
       '<button class="btn primary block" id="gUnlock"'+(S.gateBusy?' disabled':'')+'>'+(S.gateBusy?'بيفتح…':'فتح')+'</button>'+
+      '<button class="btn ghost block" id="gSwitch" style="margin-top:8px">دخول بحساب تاني</button>'+
       '<p class="foot">الجلسة بتفضل في الذاكرة بس — أول ما تقفل التاب بتموت، ومفيش توكن بيتخزن على الجهاز من الصفحة دي.</p>'+
       '</div>';
   }
@@ -531,17 +532,24 @@ function gateHtml(){
     '<h2>دخول بحساب المعهد</h2>'+
     '<p>اسم الدخول وكلمة السر بتوع التطبيق. الدخول بيروح لبوابة التطبيق نفسها، والتوكن بيفضل في الذاكرة بس.</p>'+
     (S.gateErr?'<div class="err">'+esc(S.gateErr)+'</div>':'')+
-    '<label class="fld"><span>اسم الدخول</span><input id="gu" value="'+esc(S.user||'')+'" autocomplete="username"></label>'+
-    '<label class="fld"><span>كلمة السر</span><input id="gp" type="password" autocomplete="current-password"></label>'+
+    '<label class="fld"><span>اسم الدخول</span><input id="gu" value="'+esc(S.gateUser||S.user||'')+'" autocomplete="username"></label>'+
+    '<label class="fld"><span>كلمة السر</span><input id="gp" type="password" value="'+esc(S.gatePass||'')+'" autocomplete="current-password"></label>'+
     '<button class="btn primary block" id="gLogin"'+(S.gateBusy?' disabled':'')+'>'+(S.gateBusy?'بيدخل…':'دخول')+'</button>'+
     '<button class="btn ghost block" id="gBack" style="margin-top:8px">رجوع</button>'+
     '</div>';
 }
 function bindGate(){
   var u=$('#gu'), p=$('#gp');
+  if(u) u.oninput=function(){ S.gateUser=u.value; };
+  if(p) p.oninput=function(){ S.gatePass=p.value; };
+  if($('#gSwitch')) $('#gSwitch').onclick=function(){
+    S.verifier=null; S.showLogin=true; S.gateErr=''; S.gateBusy=false;
+    render();
+  };
   function go(fn){
     if(S.gateBusy) return;
-    var user=(u&&u.value||'').trim(), pass=(p&&p.value)||'';
+    var user=(((u&&u.value)||S.gateUser||S.user||'')+'').trim();
+    var pass=(p&&p.value)||S.gatePass||'';
     if(!user||!pass){S.gateErr='اكتب اسم الدخول وكلمة السر';render();return;}
     S.gateBusy=true;S.gateErr='';render();
     fn(user,pass).catch(function(e){
