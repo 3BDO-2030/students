@@ -693,7 +693,8 @@ function panelHtml(r){
   else (f.payments||[]).slice(-3).reverse().forEach(function(p){
     h+='<div class="payrow"><span>'+esc(p.itemName||p.item||p.name||'سداد')+'</span><span class="mono">'+esc(p.amount||'')+'</span></div>';
   });
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'+
+  h+='<p class="foot" style="margin:10px 0 0">الحفظ من الشاشة دي بيروح للتطبيق (والشيت) — الكتابة على الداتابيز لسه مش متوصّلة.</p>'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'+
     '<a class="linkbtn" href="'+APP_LINK+'#/student/'+encodeURIComponent(S.cohort)+'/'+encodeURIComponent(code)+'" target="_blank" rel="noopener">الملف الكامل في التطبيق ←</a>'+
     '<span class="muted" style="font-size:var(--fs-1)">'+esc(r.phone?'تليفون '+r.phone:'')+'</span>'+
   '</div>'+
@@ -848,7 +849,7 @@ function toggleDoc(code,docCode,next){
   write('setDoc',[S.cohort,code,docCode,next]).then(function(){
     S.saves[k]={state:'ok'};
     S.local[k]={received:next,saved:true};
-    toast(next?'اتأكد الحفظ: مستلم':'اتأكد الحفظ: اتشال');
+    toast(next?'اتسجل في التطبيق (الشيت) — اتأكد':'اتشال من التطبيق (الشيت) — اتأكد');
     render();
   }).catch(function(e){
     S.saves[k]={state:'failed',msg:e.message||'ما اتحفظش'};
@@ -875,7 +876,7 @@ function saveNew(){
   write('addStudent',[S.cohort,d]).then(function(){
     S.busy=''; S.adding=false;
     S.add={name:'',nid:'',phone:'',gov:'',group:'',type:'عادي',notes:''};
-    toast('اتضاف الطالب');
+    toast('الطالب اتضاف في التطبيق (الشيت)');
     return loadAll();
   }).then(function(){render()}).catch(function(e){
     S.busy=''; S.addErr=e.message||'ما اتحفظش'; render();
