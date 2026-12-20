@@ -201,12 +201,8 @@ main{max-width:760px;margin:0 auto;background:var(--card);min-height:calc(100vh 
 var API='https://script.google.com/macros/s/AKfycbxuKsVBi16-qifAAJjj8--8W7Iw43OOCRmTNMnUp7GKbGAwPqRjXI09luMeq-MsZHA/exec';
 var APP_LINK='https://script.google.com/macros/s/AKfycbxuKsVBi16-qifAAJjj8--8W7Iw43OOCRmTNMnUp7GKbGAwPqRjXI09luMeq-MsZHA/exec';
 var DB_NAME='mahad-offline', ENC_V=1, ITER=600000;
-/* مسار الحفظ: 'app' = setDoc/addStudent عبر البوابة (الحالي، رايح للتطبيق والشيت).
-   'pg' = appSaveDoc/appCreateStudent بعد ما البوابة تكشفهم — نفس مسار POST+opId.
-   بيتغيّر بسطر واحد هنا، أو للتجربة بـ?save=pg */
-var SAVE_MODE = (function(){
-  try { return new URLSearchParams(location.search).get('save')==='pg' ? 'pg' : 'app'; } catch(e){ return 'app'; }
-})();
+/* مسار الحفظ ثابت: setDoc/addStudent عبر البوابة، رايح للتطبيق والشيت.
+   مفيش مفتاح ولا بارامتر في العنوان بيغيّر الوجهة — الحفظ ليه مكان واحد. */
 var $=function(s){return document.querySelector(s)};
 
 var S={
@@ -427,20 +423,12 @@ function loadFile(code){
 
 /* ---------- مسار الحفظ ---------- */
 function saveDocCall(code,docCode,received){
-  if(SAVE_MODE==='pg'){
-    var wid='doc-'+code+'-'+docCode+'-'+Date.now();
-    return write('appSaveDoc',[wid,code,docCode,received?'مستلم':'ناقص',null]);
-  }
   return write('setDoc',[S.cohort,code,docCode,received]);
 }
 function saveCreateCall(d){
-  if(SAVE_MODE==='pg'){
-    var wid='create-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
-    return write('appCreateStudent',[wid,d]);
-  }
   return write('addStudent',[S.cohort,d]);
 }
-function whereSaved(){ return SAVE_MODE==='pg' ? 'الداتابيز' : 'التطبيق (الشيت)'; }
+function whereSaved(){ return 'التطبيق (الشيت)'; }
 
 /* ---------- الحسابات ---------- */
 function docState(code,docName){
@@ -730,9 +718,7 @@ function panelHtml(r){
   else (f.payments||[]).slice(-3).reverse().forEach(function(p){
     h+='<div class="payrow"><span>'+esc(p.itemName||p.item||p.name||'سداد')+'</span><span class="mono">'+esc(p.amount||'')+'</span></div>';
   });
-  h+='<p class="foot" style="margin:10px 0 0">'+(SAVE_MODE==='pg'
-    ?'الحفظ من الشاشة دي بيحاول يكتب على الداتابيز. لو السيرفر رفض، الشاشة بتقولك والعلامة ما بتتسجلش.'
-    :'الحفظ من الشاشة دي بيروح للتطبيق (الشيت) — الكتابة على الداتابيز لسه مش متوصّلة.')+'</p>'+
+  h+='<p class="foot" style="margin:10px 0 0">الحفظ من الشاشة دي بيروح للتطبيق (الشيت) — الكتابة على الداتابيز لسه مش متوصّلة.</p>'+
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'+
     '<a class="linkbtn" href="'+APP_LINK+'#/student/'+encodeURIComponent(S.cohort)+'/'+encodeURIComponent(code)+'" target="_blank" rel="noopener">الملف الكامل في التطبيق ←</a>'+
     '<span class="muted" style="font-size:var(--fs-1)">'+esc(r.phone?'تليفون '+r.phone:'')+'</span>'+
