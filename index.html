@@ -611,7 +611,7 @@ function headHtml(){
   var loading=(S.busy==='load');
   var total=S.rows.length;
   var docsKnown=!!(S.docs&&S.docs.missing);
-  var incDoc=docsKnown?S.docs.missing.length:null;
+  var incDoc=docsKnown?S.rows.filter(function(r){var m=S.missing[String(r.code)];return !!(m&&m.length)}).length:null;
   var incData=loading?null:S.rows.filter(function(r){return (r.verify||'')!=='مكتمل'}).length;
   /* الأرقام ما بتتخلطش: وقت التحميل «…»، ولو قراءة المستندات فشلت «—» مش صفر */
   var nTot=loading?'…':ar(total);
@@ -890,12 +890,25 @@ function toggleDoc(code,docCode,next){
   saveDocCall(code,docCode,next).then(function(){
     S.saves[k]={state:'ok'};
     S.local[k]={received:next,saved:true};
+    applyDocLocal(code,docCode,next);
     toast((next?'اتسجل في ':'اتشال من ')+whereSaved()+' — اتأكد');
     render();
   }).catch(function(e){
     S.saves[k]={state:'failed',msg:e.message||'ما اتحفظش'};
     render();
   });
+}
+/* بعد حفظ مؤكد: نحدّث حالة المستند محليًا، عشان العدّاد ما يفضلش قديم */
+function applyDocLocal(code,docCode,received){
+  if(!S.perDoc.length) return;
+  var name=null;
+  S.perDoc.forEach(function(d){ if(String(d.code)===String(docCode)) name=d.name; });
+  if(!name) return;
+  var key=String(code);
+  if(!S.missing[key]) S.missing[key]=[];
+  var miss=S.missing[key], i=miss.indexOf(name);
+  if(received && i>=0) miss.splice(i,1);
+  if(!received && i<0) miss.push(name);
 }
 function retryFailed(){
   var keys=Object.keys(S.saves).filter(function(k){return S.saves[k].state==='failed'});
@@ -904,7 +917,8 @@ function retryFailed(){
     var want=S.local[k]?!!S.local[k].received:true;
     S.saves[k]={state:'pending'}; render();
     saveDocCall(code,docCode,want).then(function(){
-      S.saves[k]={state:'ok'}; S.local[k]={received:want,saved:true}; render();
+      S.saves[k]={state:'ok'}; S.local[k]={received:want,saved:true};
+      applyDocLocal(code,docCode,want); render();
     }).catch(function(e){ S.saves[k]={state:'failed',msg:e.message}; render(); });
   });
 }
